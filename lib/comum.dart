@@ -17,6 +17,33 @@ class Cores {
 /// Quanto tempo um chamado pode ficar esperando antes de virar alerta.
 const int kAlertaMinutos = 30;
 
+/// O que cada perfil pode fazer, igual à matriz ACESSO do servidor.
+/// Fica aqui só como rede de segurança: se o APK for instalado contra um
+/// servidor antigo, que ainda não manda as permissões, o app usa esta cópia.
+const Map<String, Map<String, dynamic>> kAcesso = {
+  'LIDER': {
+    'telas': ['chamados', 'presenca', 'bal'],
+    'abre': true, 'lanca_presenca': true,
+  },
+  'MECANICO': {'telas': ['chamados'], 'atende': true},
+  'ENGENHARIA': {
+    'telas': ['bal', 'presenca', 'chamados'],
+    'lanca_presenca': true, 'atende_bal': true,
+  },
+  'SUPERVISAO': {'telas': ['presenca', 'dashpres', 'chamados', 'bal']},
+  'SUP_MECANICA': {
+    'telas': ['dash', 'chamados', 'cad'],
+    'atende': true, 'cadastros': ['defeitos', 'maquinas'],
+  },
+  'COORDENADOR': {'telas': ['dash', 'dashpres', 'chamados', 'presenca', 'bal']},
+  'DONO': {'telas': ['dash', 'chamados']},
+  'ADMIN': {
+    'telas': ['dash', 'dashpres', 'chamados', 'presenca', 'bal', 'cad'],
+    'abre': true, 'atende': true, 'lanca_presenca': true, 'atende_bal': true,
+    'cadastros': ['setores', 'defeitos', 'maquinas', 'funcionarios', 'usuarios'],
+  },
+};
+
 class Usuario {
   final int id;
   final String nome;
@@ -24,12 +51,45 @@ class Usuario {
   final String perfil;
   final String? setor;
 
+  /// Telas liberadas, na ordem em que aparecem na barra de baixo.
+  final List<String> telas;
+
+  /// Cadastros que este perfil mantém.
+  final List<String> cadastros;
+
+  final bool abre;
+  final bool atende;
+  final bool lancaPresenca;
+  final bool atendeBal;
+
   Usuario.deJson(Map<String, dynamic> j)
       : id = j['id'] as int,
         nome = (j['nome'] ?? '').toString(),
         login = (j['login'] ?? '').toString(),
         perfil = (j['perfil'] ?? '').toString(),
-        setor = j['setor']?.toString();
+        setor = j['setor']?.toString(),
+        telas = _lista(j, 'telas', (j['perfil'] ?? '').toString()),
+        cadastros = _lista(j, 'cadastros', (j['perfil'] ?? '').toString()),
+        abre = _liga(j, 'abre', (j['perfil'] ?? '').toString()),
+        atende = _liga(j, 'atende', (j['perfil'] ?? '').toString()),
+        lancaPresenca = _liga(j, 'lanca_presenca', (j['perfil'] ?? '').toString()),
+        atendeBal = _liga(j, 'atende_bal', (j['perfil'] ?? '').toString());
+
+  /// Lê a lista do servidor; sem ela, cai na cópia local do perfil.
+  static List<String> _lista(Map<String, dynamic> j, String campo, String perfil) {
+    final vindo = j[campo];
+    if (vindo is List && vindo.isNotEmpty) {
+      return vindo.map((x) => x.toString()).toList();
+    }
+    final local = kAcesso[perfil]?[campo];
+    if (local is List) return local.map((x) => x.toString()).toList();
+    return campo == 'telas' ? const ['chamados'] : const [];
+  }
+
+  static bool _liga(Map<String, dynamic> j, String campo, String perfil) {
+    if (j.containsKey(campo)) return j[campo] == true;
+    return kAcesso[perfil]?[campo] == true;
+  }
 
   bool get ehMecanico => perfil == 'MECANICO';
   bool get ehLider => perfil == 'LIDER';
@@ -38,25 +98,26 @@ class Usuario {
   bool get ehSupervisao => perfil == 'SUPERVISAO';
   bool get ehSupMecanica => perfil == 'SUP_MECANICA';
 
+  bool ve(String tela) => telas.contains(tela);
+
   /// Perfil que só acompanha os números: não abre, não atende, não lança nada.
-  bool get soConsulta => ehSupervisao || ehSupMecanica;
+  bool get soConsulta =>
+      !abre && !atende && !lancaPresenca && !atendeBal && cadastros.isEmpty;
 
   /// Quem vê o painel com os números dos chamados.
-  bool get vePainel => ehSupMecanica || ehGestor;
+  bool get vePainel => ve('dash');
 
-  /// Cadastros que este perfil mantém. O gestor mantém todos.
-  List<String> get cadastros {
-    if (ehGestor) return const ['setores', 'defeitos', 'maquinas', 'funcionarios', 'usuarios'];
-    if (ehSupMecanica) return const ['defeitos', 'maquinas'];
-    return const [];
-  }
+  /// Quem vê o painel da presença.
+  bool get vePainelPresenca => ve('dashpres');
 
   String get perfilNome => const {
         'LIDER': 'Líder',
         'MECANICO': 'Mecânico',
         'ENGENHARIA': 'Engenharia',
-        'SUPERVISAO': 'Supervisão',
+        'SUPERVISAO': 'Supervisor Costura',
         'SUP_MECANICA': 'Supervisor Mecânica',
+        'COORDENADOR': 'Coordenador',
+        'DONO': 'Dono',
         'ADMIN': 'Gestor',
       }[perfil] ??
       perfil;

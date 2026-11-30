@@ -18,10 +18,11 @@ class _TelaPresencaState extends State<TelaPresenca> {
   bool _carregando = true;
   String? _erro;
 
-  bool get _podeLancar =>
-      !widget.usuario.ehMecanico && !widget.usuario.soConsulta;
+  bool get _podeLancar => widget.usuario.lancaPresenca;
 
   String? _filtroSetor;   // null = todos
+  String _ordem = 'nome';  // nome, cobertura ou faltas
+  bool _cresce = true;
 
   /// Setor do próprio usuário, quando bate com um setor cadastrado.
   String? get _meuSetor {
@@ -102,7 +103,7 @@ class _TelaPresencaState extends State<TelaPresenca> {
   }
 
   Future<void> _lancar(String setor) async {
-    if (widget.usuario.ehMecanico || widget.usuario.soConsulta) return;
+    if (!_podeLancar) return;
     final salvou = await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
@@ -118,6 +119,55 @@ class _TelaPresencaState extends State<TelaPresenca> {
     );
     if (salvou == true) _carregar();
   }
+
+  /// Setores na ordem escolhida. Faz no app o que o clique no cabeçalho
+  /// da tabela faz na página: ordena por nome, cobertura ou faltas.
+  List<Map<String, dynamic>> get _ordenados {
+    final lista = [..._setores];
+    int chave(Map<String, dynamic> s) {
+      final r = _registroDe(s['nome'].toString());
+      if (r == null) return -1;   // ainda não lançado: fica no começo
+      if (_ordem == 'faltas') return _faltas(r) ?? 0;
+      final cap = _num(s['capacidade']);
+      return cap == 0 ? -1 : (_num(r['presentes']) / cap * 100).round();
+    }
+
+    lista.sort((a, b) {
+      final c = _ordem == 'nome'
+          ? a['nome'].toString().toLowerCase().compareTo(b['nome'].toString().toLowerCase())
+          : chave(a).compareTo(chave(b));
+      return _cresce ? c : -c;
+    });
+    return lista;
+  }
+
+  Widget _botaoOrdem() => PopupMenuButton<String>(
+        tooltip: 'Ordenar',
+        icon: Icon(_cresce ? Icons.arrow_upward : Icons.arrow_downward, size: 20),
+        onSelected: (v) => setState(() {
+          if (_ordem == v) {
+            _cresce = !_cresce;
+          } else {
+            _ordem = v;
+            _cresce = v == 'nome';   // cobertura e faltas: pior primeiro
+          }
+        }),
+        itemBuilder: (_) => [
+          for (final o in const [
+            ['nome', 'Setor'],
+            ['cobertura', 'Cobertura'],
+            ['faltas', 'Faltas'],
+          ])
+            PopupMenuItem(
+              value: o[0],
+              child: Row(children: [
+                Expanded(child: Text(o[1])),
+                if (_ordem == o[0])
+                  Icon(_cresce ? Icons.arrow_upward : Icons.arrow_downward, size: 16),
+              ]),
+            ),
+        ],
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -155,6 +205,7 @@ class _TelaPresencaState extends State<TelaPresenca> {
                       const SizedBox(width: 8),
                       Text('${lancados.length} de ${_setores.length}',
                           style: const TextStyle(color: Cores.tinta2, fontSize: 13)),
+                      _botaoOrdem(),
                     ],
                   ),
                   const SizedBox(height: 8),
@@ -190,7 +241,7 @@ class _TelaPresencaState extends State<TelaPresenca> {
                     ],
                   ),
                   const SizedBox(height: 12),
-                  ..._setores
+                  ..._ordenados
                       .where((s) => _filtroSetor == null || s['nome'].toString() == _filtroSetor)
                       .map((s) {
                     final nome = s['nome'].toString();
@@ -303,6 +354,8 @@ class _FormPresencaState extends State<_FormPresenca> {
   late final TextEditingController _ferias;
   late final TextEditingController _nomesFerias;
   late final TextEditingController _nomesBh;
+  late final TextEditingController _nomesFaltas;
+  late final TextEditingController _nomesAtestados;
   late final TextEditingController _obs;
   bool _enviando = false;
 
@@ -319,12 +372,15 @@ class _FormPresencaState extends State<_FormPresenca> {
     _ferias = TextEditingController(text: _txt(r?['ferias']));
     _nomesFerias = TextEditingController(text: r?['ferias_nomes']?.toString() ?? '');
     _nomesBh = TextEditingController(text: r?['bh_nomes']?.toString() ?? '');
+    _nomesFaltas = TextEditingController(text: r?['faltas_nomes']?.toString() ?? '');
+    _nomesAtestados = TextEditingController(text: r?['atestados_nomes']?.toString() ?? '');
     _obs = TextEditingController(text: r?['observacao']?.toString() ?? '');
   }
 
   @override
   void dispose() {
-    for (final c in [_presentes, _faltas, _atestados, _bh, _ferias, _nomesFerias, _nomesBh, _obs]) {
+    for (final c in [_presentes, _faltas, _atestados, _bh, _ferias, _nomesFerias, _nomesBh,
+        _nomesFaltas, _nomesAtestados, _obs]) {
       c.dispose();
     }
     super.dispose();
@@ -350,6 +406,8 @@ class _FormPresencaState extends State<_FormPresenca> {
         'ferias': _ferias.text,
         'ferias_nomes': _nomesFerias.text,
         'bh_nomes': _nomesBh.text,
+        'faltas_nomes': _nomesFaltas.text,
+        'atestados_nomes': _nomesAtestados.text,
         'observacao': _obs.text,
       });
       if (!mounted) return;
@@ -409,6 +467,17 @@ class _FormPresencaState extends State<_FormPresenca> {
             Row(children: [_numero('Presentes', _presentes), _numero('Faltas', _faltas)]),
             Row(children: [_numero('Atestados', _atestados), _numero('Banco de horas', _bh)]),
             Row(children: [_numero('Férias', _ferias), const Expanded(child: SizedBox())]),
+            TextField(
+              controller: _nomesFaltas,
+              decoration: const InputDecoration(
+                  labelText: 'Quem faltou', hintText: 'Ex.: João, Maria'),
+            ),
+            const SizedBox(height: 10),
+            TextField(
+              controller: _nomesAtestados,
+              decoration: const InputDecoration(labelText: 'Quem apresentou atestado'),
+            ),
+            const SizedBox(height: 10),
             TextField(
               controller: _nomesFerias,
               decoration: const InputDecoration(

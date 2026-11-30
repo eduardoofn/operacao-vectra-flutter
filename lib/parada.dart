@@ -7,7 +7,8 @@ import 'comum.dart';
 class Parada {
   final String data;
   final int minutos, minEspera, minReparo, minPausa, paradas, emAndamento;
-  final List<int> expediente;        // [abre, fecha] em horas
+  final List<int> expediente;        // [abre, fecha] em horas, p/ setor sem horário
+  final bool sexta;                  // sexta: todo setor sai 1 hora mais cedo
   final List<ParadaMaquina> porMaquina;
   final List<ParadaItem> itens;
 
@@ -21,6 +22,7 @@ class Parada {
         emAndamento = _i(j['em_andamento']),
         expediente =
             ((j['expediente'] ?? const [0, 24]) as List).map(_i).toList(),
+        sexta = j['sexta'] == true,
         porMaquina = ((j['por_maquina'] ?? []) as List)
             .map((e) => ParadaMaquina.deJson(e as Map<String, dynamic>))
             .toList(),
@@ -414,6 +416,16 @@ class RelatorioParadas extends StatelessWidget {
                     style: const TextStyle(
                         fontSize: 16, fontWeight: FontWeight.w800, color: Cores.vermelho)),
               ],
+            ),
+          ),
+          // de onde sai a conta: o tempo é recortado pelo horário de cada setor
+          Padding(
+            padding: const EdgeInsets.fromLTRB(14, 0, 14, 10),
+            child: Text(
+              p.sexta
+                  ? 'Conta só o horário de trabalho do setor, já com a 1 hora a menos de sexta.'
+                  : 'Conta só o horário de trabalho do setor; o almoço fica de fora.',
+              style: const TextStyle(fontSize: 11.5, color: Cores.tinta2, height: 1.3),
             ),
           ),
         ],

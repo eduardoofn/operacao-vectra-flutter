@@ -39,10 +39,9 @@ class _TelaChamadosState extends State<TelaChamados> with SingleTickerProviderSt
   DateTime? _paradaQuando;       // ultima busca, para nao pedir a cada poll
   List<Map<String, dynamic>> _mecanicos = [];   // buscados so quando precisa
 
+  // quem atende é quem mexe no chamado: mecânico, supervisor da mecânica e gestor
   bool _podeTrocarMec(Chamado c) =>
-      !widget.usuario.soConsulta &&
-      (c.emAndamento || c.pausado) &&
-      (widget.usuario.ehMecanico || widget.usuario.ehGestor);
+      widget.usuario.atende && (c.emAndamento || c.pausado);
 
   bool get _vePainelParada => !widget.usuario.ehMecanico;
 
@@ -181,18 +180,18 @@ class _TelaChamadosState extends State<TelaChamados> with SingleTickerProviderSt
     return lista;
   }
 
-  bool get _podeAbrir => !widget.usuario.ehMecanico && !widget.usuario.soConsulta;
-  bool _podeAtender(Chamado c) => !widget.usuario.soConsulta &&
-      c.aberto && (widget.usuario.ehMecanico || widget.usuario.ehGestor);
-  bool _podeConcluir(Chamado c) => !widget.usuario.soConsulta &&
+  bool get _podeAbrir => widget.usuario.abre;
+  bool _podeAtender(Chamado c) => widget.usuario.atende && c.aberto;
+  bool _podeConcluir(Chamado c) =>
+      widget.usuario.atende &&
       (c.emAndamento || c.pausado) &&
       (c.mecanicoId == widget.usuario.id || widget.usuario.ehGestor);
 
-  // pausa é de quem está com a mão na máquina: só o mecânico dono do chamado
+  // pausa é de quem está com a mão na máquina: só quem pegou o chamado
   bool _podePausar(Chamado c) =>
-      c.emAndamento && widget.usuario.ehMecanico && c.mecanicoId == widget.usuario.id;
+      c.emAndamento && widget.usuario.atende && c.mecanicoId == widget.usuario.id;
   bool _podeRetomar(Chamado c) =>
-      c.pausado && widget.usuario.ehMecanico && c.mecanicoId == widget.usuario.id;
+      c.pausado && widget.usuario.atende && c.mecanicoId == widget.usuario.id;
   bool _podeCancelar(Chamado c) => !widget.usuario.soConsulta &&
       c.aberto && (c.liderId == widget.usuario.id || widget.usuario.ehGestor);
 

@@ -8,6 +8,7 @@ import 'telas/presenca.dart';
 import 'telas/balanceamento.dart';
 import 'telas/cadastros.dart';
 import 'telas/dash.dart';
+import 'telas/dash_presenca.dart';
 import 'notificacoes.dart';
 
 Future<void> main() async {
@@ -126,55 +127,30 @@ class Inicio extends StatefulWidget {
 class _InicioState extends State<Inicio> {
   int _aba = 0;
 
+  /// A barra de baixo sai da lista de telas que o servidor liberou para o
+  /// perfil, na ordem em que ele mandou: assim o app e a página web mostram
+  /// sempre a mesma coisa, sem regra repetida nos dois lados.
   List<_Destino> get _destinos {
     final u = widget.usuario;
-    if (u.ehMecanico) {
-      return [_Destino('Chamados', Icons.build_outlined, Icons.build, TelaChamados(usuario: u))];
-    }
-    if (u.ehLider) {
-      return [
-        _Destino('Chamados', Icons.build_outlined, Icons.build, TelaChamados(usuario: u)),
-        _Destino('Presença', Icons.groups_outlined, Icons.groups, TelaPresenca(usuario: u)),
-        _Destino('Balanceamento', Icons.balance_outlined, Icons.balance,
-            TelaBalanceamento(usuario: u)),
-      ];
-    }
-    if (u.ehEngenharia) {
-      return [
-        _Destino('Balanceamento', Icons.balance_outlined, Icons.balance,
-            TelaBalanceamento(usuario: u)),
-        _Destino('Presença', Icons.groups_outlined, Icons.groups, TelaPresenca(usuario: u)),
-        _Destino('Chamados', Icons.build_outlined, Icons.build, TelaChamados(usuario: u)),
-      ];
-    }
-    if (u.ehSupervisao) {
-      // Supervisão acompanha os números: abre direto na presença, tudo em leitura.
-      return [
-        _Destino('Presença', Icons.groups_outlined, Icons.groups, TelaPresenca(usuario: u)),
-        _Destino('Chamados', Icons.build_outlined, Icons.build, TelaChamados(usuario: u)),
-        _Destino('Balanceamento', Icons.balance_outlined, Icons.balance,
-            TelaBalanceamento(usuario: u)),
-      ];
-    }
-    if (u.ehSupMecanica) {
-      // Como a Supervisão, mais o painel e os dois cadastros dele.
-      return [
-        _Destino('Painel', Icons.insights_outlined, Icons.insights, TelaDash(usuario: u)),
-        _Destino('Chamados', Icons.build_outlined, Icons.build, TelaChamados(usuario: u)),
-        _Destino('Presença', Icons.groups_outlined, Icons.groups, TelaPresenca(usuario: u)),
-        _Destino('Cadastros', Icons.list_alt_outlined, Icons.list_alt,
-            TelaCadastros(usuario: u)),
-      ];
-    }
-    return [
-      _Destino('Painel', Icons.insights_outlined, Icons.insights, TelaDash(usuario: u)),
-      _Destino('Chamados', Icons.build_outlined, Icons.build, TelaChamados(usuario: u)),
-      _Destino('Presença', Icons.groups_outlined, Icons.groups, TelaPresenca(usuario: u)),
-      _Destino(
-          'Balanceamento', Icons.balance_outlined, Icons.balance, TelaBalanceamento(usuario: u)),
-      _Destino('Cadastros', Icons.list_alt_outlined, Icons.list_alt,
-          TelaCadastros(usuario: u)),
+    final feitas = {
+      'dash': () =>
+          _Destino('Painel', Icons.insights_outlined, Icons.insights, TelaDash(usuario: u)),
+      'dashpres': () => _Destino('Painel Presença', Icons.monitoring_outlined, Icons.monitoring,
+          TelaDashPresenca(usuario: u)),
+      'chamados': () =>
+          _Destino('Chamados', Icons.build_outlined, Icons.build, TelaChamados(usuario: u)),
+      'presenca': () =>
+          _Destino('Presença', Icons.groups_outlined, Icons.groups, TelaPresenca(usuario: u)),
+      'bal': () => _Destino('Balanceamento', Icons.balance_outlined, Icons.balance,
+          TelaBalanceamento(usuario: u)),
+      'cad': () => _Destino(
+          'Cadastros', Icons.list_alt_outlined, Icons.list_alt, TelaCadastros(usuario: u)),
+    };
+    final fora = [
+      for (final t in u.telas)
+        if (feitas.containsKey(t)) feitas[t]!()
     ];
+    return fora.isEmpty ? [feitas['chamados']!()] : fora;
   }
 
   Future<void> _sair() async {
