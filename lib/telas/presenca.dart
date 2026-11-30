@@ -104,7 +104,8 @@ class _TelaPresencaState extends State<TelaPresenca> {
   }
 
   Future<void> _lancar(String setor) async {
-    if (!_podeLancar) return;
+    // quem não lança abre a ficha de leitura: antes o toque não fazia nada
+    if (!_podeLancar) return _verFicha(setor);
     final salvou = await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
@@ -119,6 +120,81 @@ class _TelaPresencaState extends State<TelaPresenca> {
       ),
     );
     if (salvou == true) _carregar();
+  }
+
+  /// O que foi lançado naquele setor, só para ler.
+  Future<void> _verFicha(String setor) async {
+    final r = _registroDe(setor);
+    final cap = _num(_setores.firstWhere((s) => s['nome'] == setor,
+        orElse: () => const <String, dynamic>{})['capacidade']);
+    final dia = dataBr(_data);
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(18))),
+      builder: (_) => Padding(
+        padding: const EdgeInsets.fromLTRB(18, 16, 18, 28),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(setor,
+                style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+            Text('Presença de $dia',
+                style: const TextStyle(fontSize: 12.5, color: Cores.tinta2)),
+            const SizedBox(height: 14),
+            if (r == null)
+              const Text('Ainda não foi lançada neste setor.',
+                  style: TextStyle(color: Cores.tinta2))
+            else
+              ..._fichaLinhas(r, cap),
+          ],
+        ),
+      ),
+    );
+  }
+
+  List<Widget> _fichaLinhas(Map<String, dynamic> r, int cap) {
+    final presentes = _num(r['presentes']);
+    final cob = cap == 0 ? null : (presentes / cap * 100).round();
+    final itens = <List<String>>[
+      ['Capacidade', cap == 0 ? '—' : '$cap'],
+      ['Presentes', '$presentes'],
+      ['Faltas', '${_faltas(r) ?? 0}'],
+      ['Atestados', '${_num(r['atestados'])}'],
+      ['Banco de horas', '${_num(r['bh'])}'],
+      ['Férias', '${_num(r['ferias'])}'],
+      ['Cobertura', cob == null ? '—' : '$cob%'],
+      ['Quem faltou', (r['faltas_nomes'] ?? '').toString()],
+      ['Quem apresentou atestado', (r['atestados_nomes'] ?? '').toString()],
+      ['Quem está de férias', (r['ferias_nomes'] ?? '').toString()],
+      ['Quem está em banco de horas', (r['bh_nomes'] ?? '').toString()],
+      ['Observação', (r['observacao'] ?? '').toString()],
+      ['Lançado por', (r['lider_nome'] ?? '').toString()],
+    ];
+    return [
+      for (final it in itens)
+        if (it[1].isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SizedBox(
+                  width: 128,
+                  child: Text(it[0],
+                      style: const TextStyle(fontSize: 12.5, color: Cores.tinta2)),
+                ),
+                Expanded(
+                  child: Text(it[1],
+                      style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600)),
+                ),
+              ],
+            ),
+          ),
+    ];
   }
 
   /// Setores na ordem escolhida. Faz no app o que o clique no cabeçalho
