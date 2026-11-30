@@ -49,12 +49,13 @@ const _tipos = [
     _Campo('nome', 'Setor'),
     _Campo('capacidade', 'Capacidade (colaboradores)', numero: true),
     _Campo('hora_ini_manha', 'Entrada', hora: true),
-    _Campo('hora_fim_manha', 'Saída almoço', hora: true),
-    _Campo('hora_ini_tarde', 'Volta almoço', hora: true),
+    _Campo('hora_fim_manha', 'Início do intervalo', hora: true),
+    _Campo('hora_ini_tarde', 'Fim do intervalo', hora: true),
     _Campo('hora_fim_tarde', 'Saída', hora: true),
   ],
-      nota: 'O tempo de máquina parada só conta dentro desse horário; o almoço '
-          'fica de fora. Na sexta o sistema já desconta 1 hora da saída.'),
+      nota: 'O intervalo é o almoço ou a janta, conforme o turno. O tempo de '
+          'máquina parada não conta nessa faixa nem fora do horário. Turno da '
+          'noite termina em 00:00. Na sexta o sistema já desconta 1 hora da saída.'),
   _Tipo('defeitos', 'Defeitos', 'defeito', [
     _Campo('nome', 'Defeito'),
     _Campo('descricao', 'Descrição (opcional)'),
