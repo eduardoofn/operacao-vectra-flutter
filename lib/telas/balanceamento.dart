@@ -266,11 +266,18 @@ class _TelaBalanceamentoState extends State<TelaBalanceamento>
                                   overflow: TextOverflow.ellipsis,
                                   style: const TextStyle(fontSize: 14)),
                             ),
-                            Text(dataHora(b.necessidadeEm),
+                            Text(b.necessidadeEm == null
+                                    ? 'sem prazo'
+                                    : dataHora(b.necessidadeEm),
                                 style: TextStyle(
-                                    color: atrasado ? Cores.vermelho : situacaoCor.cor,
-                                    fontWeight: FontWeight.w700,
-                                    fontSize: 14)),
+                                    color: b.necessidadeEm == null
+                                        ? Cores.tinta2
+                                        : atrasado
+                                            ? Cores.vermelho
+                                            : situacaoCor.cor,
+                                    fontWeight:
+                                        b.necessidadeEm == null ? FontWeight.w600 : FontWeight.w700,
+                                    fontSize: b.necessidadeEm == null ? 12.5 : 14)),
                           ],
                         ),
                         const SizedBox(height: 6),
