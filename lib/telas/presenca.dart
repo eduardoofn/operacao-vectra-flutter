@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../api.dart';
 import '../comum.dart';
+import 'dash_presenca.dart';
 import '../seletor.dart';
 
 class TelaPresenca extends StatefulWidget {
@@ -212,7 +213,10 @@ class _TelaPresencaState extends State<TelaPresenca> {
                     Align(
                       alignment: Alignment.centerLeft,
                       child: TextButton.icon(
-                        onPressed: () => irParaTela.value = 'dashpres',
+                        onPressed: () => Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                                builder: (_) => TelaDashPresenca(usuario: widget.usuario))),
                         icon: const Icon(Icons.monitoring_outlined, size: 18),
                         label: const Text('Ver detalhes'),
                         style: TextButton.styleFrom(

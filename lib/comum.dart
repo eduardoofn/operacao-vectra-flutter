@@ -44,10 +44,6 @@ const Map<String, Map<String, dynamic>> kAcesso = {
   },
 };
 
-/// Pedido de troca de tela: a Presença usa para abrir o Painel de Presença
-/// sem o usuário ter de procurar na barra de baixo.
-final ValueNotifier<String?> irParaTela = ValueNotifier<String?>(null);
-
 class Usuario {
   final int id;
   final String nome;

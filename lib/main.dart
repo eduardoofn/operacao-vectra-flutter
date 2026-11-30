@@ -8,7 +8,6 @@ import 'telas/presenca.dart';
 import 'telas/balanceamento.dart';
 import 'telas/cadastros.dart';
 import 'telas/dash.dart';
-import 'telas/dash_presenca.dart';
 import 'notificacoes.dart';
 
 Future<void> main() async {
@@ -127,26 +126,6 @@ class Inicio extends StatefulWidget {
 class _InicioState extends State<Inicio> {
   int _aba = 0;
 
-  @override
-  void initState() {
-    super.initState();
-    irParaTela.addListener(_trocarTela);
-  }
-
-  @override
-  void dispose() {
-    irParaTela.removeListener(_trocarTela);
-    super.dispose();
-  }
-
-  /// Outra tela pediu para abrir esta aqui (o "Ver detalhes" da presença).
-  void _trocarTela() {
-    final alvo = irParaTela.value;
-    if (alvo == null) return;
-    final i = _destinos.indexWhere((d) => d.chave == alvo);
-    irParaTela.value = null;
-    if (i >= 0 && mounted) setState(() => _aba = i);
-  }
 
   /// A barra de baixo sai da lista de telas que o servidor liberou para o
   /// perfil, na ordem em que ele mandou: assim o app e a página web mostram
@@ -156,8 +135,6 @@ class _InicioState extends State<Inicio> {
     final feitas = {
       'dash': () => _Destino('dash', 'Painel', Icons.insights_outlined, Icons.insights,
           TelaDash(usuario: u)),
-      'dashpres': () => _Destino('dashpres', 'Painel Presença', Icons.monitoring_outlined,
-          Icons.monitoring, TelaDashPresenca(usuario: u)),
       'chamados': () => _Destino('chamados', 'Chamados', Icons.build_outlined, Icons.build,
           TelaChamados(usuario: u)),
       'presenca': () => _Destino('presenca', 'Presença', Icons.groups_outlined, Icons.groups,
@@ -167,6 +144,7 @@ class _InicioState extends State<Inicio> {
       'cad': () => _Destino('cad', 'Cadastros', Icons.list_alt_outlined, Icons.list_alt,
           TelaCadastros(usuario: u)),
     };
+    // dashpres não entra aqui: o Painel de Presença abre por dentro da Presença
     final fora = [
       for (final t in u.telas)
         if (feitas.containsKey(t)) feitas[t]!()
