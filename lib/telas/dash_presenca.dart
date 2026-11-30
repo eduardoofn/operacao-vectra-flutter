@@ -34,9 +34,8 @@ class _TelaDashPresencaState extends State<TelaDashPresenca> {
       _erro = null;
     });
     try {
-      final iso = (DateTime d) => d.toIso8601String().substring(0, 10);
       final consulta = (_de != null && _ate != null)
-          ? 'de=${iso(_de!)}&ate=${iso(_ate!)}'
+          ? 'de=${_iso(_de!)}&ate=${_iso(_ate!)}'
           : 'dias=$_dias';
       final r = await Api.get('/api/dash-presenca?$consulta') as Map<String, dynamic>;
       if (!mounted) return;
@@ -52,6 +51,8 @@ class _TelaDashPresencaState extends State<TelaDashPresenca> {
       });
     }
   }
+
+  static String _iso(DateTime d) => d.toIso8601String().substring(0, 10);
 
   int _i(Object? v) => v is int ? v : int.tryParse('${v ?? 0}') ?? 0;
   int? _talvez(Object? v) => v == null ? null : (v is int ? v : int.tryParse('$v'));
@@ -148,7 +149,10 @@ class _TelaDashPresencaState extends State<TelaDashPresenca> {
             if (hist.isEmpty)
               _vazio('Nenhuma presença lançada no período.')
             else
-              for (var i = 0; i < hist.length; i++) _linhaHistorico(hist[i], i, hist.length),
+              ...[
+                for (var i = 0; i < hist.length; i++)
+                  _linhaHistorico(hist[i], i, hist.length),
+              ],
           ],
         ),
       );
@@ -226,7 +230,10 @@ class _TelaDashPresencaState extends State<TelaDashPresenca> {
           ],
           onChanged: (v) {
             if (v == null) return;
-            if (v == 0) return _escolherPeriodo();
+            if (v == 0) {
+              _escolherPeriodo();
+              return;
+            }
             setState(() {
               _dias = v;
               _de = null;
@@ -443,6 +450,7 @@ class _TelaDashPresencaState extends State<TelaDashPresenca> {
                   '"Quem faltou" da tela de Presença — enquanto o líder não '
                   'preencher, aqui fica só a contagem.')
             else
+              ...[
               for (var i = 0; i < faltas.length; i++)
                 Container(
                   padding: const EdgeInsets.symmetric(vertical: 7),
@@ -479,6 +487,7 @@ class _TelaDashPresencaState extends State<TelaDashPresenca> {
                     ],
                   ),
                 ),
+              ],
           ],
         ),
       );

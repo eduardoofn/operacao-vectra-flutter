@@ -232,6 +232,12 @@ class _TelaBalanceamentoState extends State<TelaBalanceamento>
                 final atrasado = b.necessidadeEm != null &&
                     !b.status.contains('CONCLUIDO') &&
                     b.necessidadeEm!.isBefore(Relogio.agora);
+                // quem assumiu, dito por extenso, para não parecer que pediu
+                final quem = (b.engenharia == null || b.status == 'ABERTO')
+                    ? ''
+                    : b.status == 'ANDAMENTO'
+                        ? ' · em análise com ${b.engenharia}'
+                        : ' · atendido por ${b.engenharia}';
                 return Card(
                   elevation: 0,
                   margin: const EdgeInsets.only(bottom: 6),
@@ -305,13 +311,9 @@ class _TelaBalanceamentoState extends State<TelaBalanceamento>
                         Row(
                           children: [
                             Expanded(
-                              child: Text(
-                                // antes saía só o nome solto, parecendo que a pessoa
-                                // também tinha pedido; agora diz o que ela fez
-                                'Pedido por ${b.lider}'
-                                '${b.engenharia == null || b.status == 'ABERTO' ? '' : b.status == 'ANDAMENTO' ? ' · em análise com ${b.engenharia}' : ' · atendido por ${b.engenharia}'}',
-                                style: const TextStyle(color: Cores.tinta2, fontSize: 12.5),
-                              ),
+                              child: Text('Pedido por ${b.lider}$quem',
+                                  style:
+                                      const TextStyle(color: Cores.tinta2, fontSize: 12.5)),
                             ),
                             if (b.status == 'ABERTO' && _podeAtender)
                               FilledButton(

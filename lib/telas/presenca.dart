@@ -217,7 +217,7 @@ class _TelaPresencaState extends State<TelaPresenca> {
                             context,
                             MaterialPageRoute(
                                 builder: (_) => TelaDashPresenca(usuario: widget.usuario))),
-                        icon: const Icon(Icons.monitoring_outlined, size: 18),
+                        icon: const Icon(Icons.insights_outlined, size: 18),
                         label: const Text('Ver detalhes'),
                         style: TextButton.styleFrom(
                             foregroundColor: Cores.verdeEsc,

@@ -126,22 +126,21 @@ class Inicio extends StatefulWidget {
 class _InicioState extends State<Inicio> {
   int _aba = 0;
 
-
   /// A barra de baixo sai da lista de telas que o servidor liberou para o
   /// perfil, na ordem em que ele mandou: assim o app e a página web mostram
   /// sempre a mesma coisa, sem regra repetida nos dois lados.
   List<_Destino> get _destinos {
     final u = widget.usuario;
     final feitas = {
-      'dash': () => _Destino('dash', 'Painel', Icons.insights_outlined, Icons.insights,
+      'dash': () => _Destino('Painel', Icons.insights_outlined, Icons.insights,
           TelaDash(usuario: u)),
-      'chamados': () => _Destino('chamados', 'Chamados', Icons.build_outlined, Icons.build,
+      'chamados': () => _Destino('Chamados', Icons.build_outlined, Icons.build,
           TelaChamados(usuario: u)),
-      'presenca': () => _Destino('presenca', 'Presença', Icons.groups_outlined, Icons.groups,
+      'presenca': () => _Destino('Presença', Icons.groups_outlined, Icons.groups,
           TelaPresenca(usuario: u)),
-      'bal': () => _Destino('bal', 'Balanceamento', Icons.balance_outlined, Icons.balance,
+      'bal': () => _Destino('Balanceamento', Icons.balance_outlined, Icons.balance,
           TelaBalanceamento(usuario: u)),
-      'cad': () => _Destino('cad', 'Cadastros', Icons.list_alt_outlined, Icons.list_alt,
+      'cad': () => _Destino('Cadastros', Icons.list_alt_outlined, Icons.list_alt,
           TelaCadastros(usuario: u)),
     };
     // dashpres não entra aqui: o Painel de Presença abre por dentro da Presença
@@ -259,10 +258,9 @@ class _InicioState extends State<Inicio> {
 }
 
 class _Destino {
-  final String chave;
   final String nome;
   final IconData icone;
   final IconData iconeCheio;
   final Widget tela;
-  _Destino(this.chave, this.nome, this.icone, this.iconeCheio, this.tela);
+  _Destino(this.nome, this.icone, this.iconeCheio, this.tela);
 }
