@@ -18,6 +18,8 @@ class _TelaDashPresencaState extends State<TelaDashPresenca> {
   bool _carregando = true;
   String? _erro;
   int _dias = 30;
+  String _ordem = 'dia';
+  bool _cresce = false;     // começa pelo mais recente
 
   @override
   void initState() {
@@ -79,9 +81,9 @@ class _TelaDashPresencaState extends State<TelaDashPresenca> {
     }
     final d = _d!;
     final setores = _lista('por_setor');
-    final lancados = _lista('por_dia').where((x) => x['lancado'] == true).toList();
     final comFalta = [...setores.where((x) => _i(x['faltas']) > 0)]
       ..sort((a, b) => _i(b['faltas']).compareTo(_i(a['faltas'])));
+    final faltaram = _faltasOrdenadas();
 
     return RefreshIndicator(
       onRefresh: _carregar,
@@ -94,29 +96,9 @@ class _TelaDashPresencaState extends State<TelaDashPresenca> {
           const SizedBox(height: 14),
           _caixa('Cobertura por setor', _barrasCobertura(setores)),
           const SizedBox(height: 12),
-          if (lancados.isNotEmpty) ...[
-            _caixa('Cobertura por dia', _coberturaDia(lancados)),
-            const SizedBox(height: 12),
-          ],
           _caixa('Faltas por setor', _barrasFalta(comFalta)),
           const SizedBox(height: 12),
-          if (lancados.isNotEmpty) ...[
-            _caixa('Faltas por dia', _faltasDia(lancados)),
-            const SizedBox(height: 12),
-          ],
-          _caixa(
-              'Quem mais faltou',
-              _pessoas(_lista('faltou'),
-                  'Nenhum nome lançado. O líder preenche no campo "Quem faltou".')),
-          const SizedBox(height: 12),
-          _caixa('Quem está de férias',
-              _pessoas(_lista('ferias_lista'), 'Nenhum nome lançado no período.')),
-          const SizedBox(height: 12),
-          _caixa('Quem apresentou atestado',
-              _pessoas(_lista('atestado_lista'), 'Nenhum nome lançado no período.')),
-          const SizedBox(height: 12),
-          _caixa('Quem está em banco de horas',
-              _pessoas(_lista('bh_lista'), 'Nenhum nome lançado no período.')),
+          _caixaFaltas(faltaram),
         ],
       ),
     );
@@ -292,172 +274,116 @@ class _TelaDashPresencaState extends State<TelaDashPresenca> {
     );
   }
 
-  /// No celular cabem poucas colunas: acima de 16 dias, junta em blocos.
-  List<_ColP> _serie(List<Map<String, dynamic>> dias, {required bool cobertura}) {
-    String dd(String iso) {
-      final p = iso.split('-');
-      return p.length == 3 ? p[2] : iso;
-    }
-
-    if (dias.length <= 16) {
-      return [
-        for (final d in dias)
-          _ColP(cobertura ? (_talvez(d['cobertura']) ?? 0) : _i(d['faltas']),
-              dd(d['dia'].toString()))
-      ];
-    }
-    final passo = (dias.length / 12).ceil();
-    final fora = <_ColP>[];
-    for (var i = 0; i < dias.length; i += passo) {
-      final bloco = dias.sublist(i, (i + passo).clamp(0, dias.length));
-      final valor = cobertura
-          // média do bloco, para a cor continuar fazendo sentido
-          ? (bloco.fold<int>(0, (a, e) => a + (_talvez(e['cobertura']) ?? 0)) / bloco.length)
-              .round()
-          : bloco.fold<int>(0, (a, e) => a + _i(e['faltas']));
-      fora.add(_ColP(valor, dd(bloco.first['dia'].toString())));
-    }
-    return fora;
+  /// Quem faltou, uma linha por falta. Pode ordenar por dia, nome ou setor —
+  /// no celular não cabe cabeçalho de tabela, então vira um botão.
+  List<Map<String, dynamic>> _faltasOrdenadas() {
+    final lista = [..._lista('faltaram')];
+    lista.sort((a, b) {
+      final x = (a[_ordem] ?? '').toString().toLowerCase();
+      final y = (b[_ordem] ?? '').toString().toLowerCase();
+      final c = x.compareTo(y);
+      return _cresce ? c : -c;
+    });
+    return lista;
   }
 
-  Widget _coberturaDia(List<Map<String, dynamic>> dias) {
-    final cols = _serie(dias, cobertura: true);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        _grafico(cols, 100, (v) => _corCobertura(v)),
-        const SizedBox(height: 6),
-        const Text('verde ≥ 95%  ·  amarelo ≥ 80%  ·  vermelho abaixo',
-            style: TextStyle(fontSize: 11.5, color: Cores.tinta2)),
-      ],
-    );
-  }
-
-  Widget _faltasDia(List<Map<String, dynamic>> dias) {
-    final cols = _serie(dias, cobertura: false);
-    final maior = cols.map((e) => e.valor).fold<int>(1, (a, b) => a > b ? a : b);
-    final agrupado = cols.length < dias.length;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        _grafico(cols, maior, (_) => Cores.vermelho),
-        const SizedBox(height: 6),
-        Text(agrupado ? 'dias agrupados, só os lançados' : 'só os dias com presença lançada',
-            style: const TextStyle(fontSize: 11.5, color: Cores.tinta2)),
-      ],
-    );
-  }
-
-  /// Colunas com o número em cima e o dia embaixo. Quando não cabe tudo,
-  /// os rótulos aparecem espaçados em vez de embolar.
-  Widget _grafico(List<_ColP> cols, int maior, Color Function(int) cor) {
-    final passo = cols.length <= 8 ? 1 : (cols.length <= 14 ? 2 : 3);
-    bool mostra(int i) => i % passo == 0 || i == cols.length - 1;
-    return SizedBox(
-      height: 140,
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.end,
-        children: [
-          for (var i = 0; i < cols.length; i++)
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 1.5),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.end,
-                  children: [
-                    SizedBox(
-                      height: 14,
-                      child: mostra(i)
-                          ? FittedBox(
-                              child: Text('${cols[i].valor}',
-                                  style: const TextStyle(
-                                      fontSize: 10,
-                                      fontWeight: FontWeight.w700,
-                                      color: Cores.tinta)),
-                            )
-                          : null,
-                    ),
-                    Expanded(
-                      child: Stack(
-                        alignment: Alignment.bottomCenter,
-                        children: [
-                          FractionallySizedBox(
-                            heightFactor:
-                                maior == 0 ? 0 : (cols[i].valor / maior).clamp(0.0, 1.0),
-                            child: Container(
-                              decoration: BoxDecoration(
-                                color: cor(cols[i].valor),
-                                borderRadius:
-                                    const BorderRadius.vertical(top: Radius.circular(2)),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    SizedBox(
-                      height: 15,
-                      child: mostra(i)
-                          ? FittedBox(
-                              child: Text(cols[i].rotulo,
-                                  style: const TextStyle(fontSize: 10, color: Cores.tinta2)))
-                          : null,
-                    ),
-                  ],
-                ),
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-
-  /// Lista de nomes com o setor e quantas vezes apareceu no período.
-  Widget _pessoas(List<Map<String, dynamic>> gente, String vazio) {
-    if (gente.isEmpty) return _vazio(vazio);
-    return Column(
-      children: [
-        for (var i = 0; i < gente.length; i++)
-          Container(
-            padding: const EdgeInsets.symmetric(vertical: 7),
-            decoration: BoxDecoration(
-              border: Border(
-                bottom: BorderSide(
-                    color: i == gente.length - 1 ? Colors.transparent : const Color(0xFFEDF0EC)),
-              ),
-            ),
-            child: Row(
+  Widget _caixaFaltas(List<Map<String, dynamic>> faltas) => _caixaCrua(
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
               children: [
                 Expanded(
-                  child: Text((gente[i]['nome'] ?? '').toString(),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600)),
+                  child: Text(
+                      'QUEM FALTOU'
+                      '${faltas.isEmpty ? '' : '  ·  ${faltas.length}'}',
+                      style: const TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w800,
+                          color: Cores.tinta2,
+                          letterSpacing: .5)),
                 ),
-                const SizedBox(width: 8),
-                Flexible(
-                  child: Text((gente[i]['setor'] ?? '—').toString(),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      textAlign: TextAlign.right,
-                      style: const TextStyle(fontSize: 11.5, color: Cores.tinta2)),
-                ),
-                const SizedBox(width: 8),
-                Text(
-                    _i(gente[i]['vezes']) > 1
-                        ? '${_i(gente[i]['vezes'])}×'
-                        : '${_i(gente[i]['vezes'])}',
-                    style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
+                if (faltas.isNotEmpty) _botaoOrdem(),
               ],
             ),
-          ),
-      ],
-    );
+            const SizedBox(height: 6),
+            if (faltas.isEmpty)
+              _vazio('Nenhum nome lançado no período. Os nomes vêm do campo '
+                  '"Quem faltou" da tela de Presença — enquanto o líder não '
+                  'preencher, aqui fica só a contagem.')
+            else
+              for (var i = 0; i < faltas.length; i++)
+                Container(
+                  padding: const EdgeInsets.symmetric(vertical: 7),
+                  decoration: BoxDecoration(
+                    border: Border(
+                      bottom: BorderSide(
+                          color: i == faltas.length - 1
+                              ? Colors.transparent
+                              : const Color(0xFFEDF0EC)),
+                    ),
+                  ),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      SizedBox(
+                        width: 48,
+                        child: Text(_diaCurto(faltas[i]['dia']),
+                            style: const TextStyle(
+                                fontSize: 12.5, color: Cores.tinta2, height: 1.4)),
+                      ),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text((faltas[i]['nome'] ?? '').toString(),
+                                style: const TextStyle(
+                                    fontSize: 13.5, fontWeight: FontWeight.w600)),
+                            Text((faltas[i]['setor'] ?? '—').toString(),
+                                style:
+                                    const TextStyle(fontSize: 11.5, color: Cores.tinta2)),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+          ],
+        ),
+      );
+
+  String _diaCurto(Object? iso) {
+    final p = '${iso ?? ''}'.split('-');
+    return p.length == 3 ? '${p[2]}/${p[1]}' : '$iso';
   }
+
+  Widget _botaoOrdem() => PopupMenuButton<String>(
+        tooltip: 'Ordenar',
+        padding: EdgeInsets.zero,
+        icon: Icon(_cresce ? Icons.arrow_upward : Icons.arrow_downward, size: 18),
+        onSelected: (v) => setState(() {
+          if (_ordem == v) {
+            _cresce = !_cresce;
+          } else {
+            _ordem = v;
+            _cresce = v != 'dia';   // dia começa pelo mais recente
+          }
+        }),
+        itemBuilder: (_) => [
+          for (final o in const [
+            ['dia', 'Dia'],
+            ['nome', 'Pessoa'],
+            ['setor', 'Setor'],
+          ])
+            PopupMenuItem(
+              value: o[0],
+              child: Row(children: [
+                Expanded(child: Text(o[1])),
+                if (_ordem == o[0])
+                  Icon(_cresce ? Icons.arrow_upward : Icons.arrow_downward, size: 16),
+              ]),
+            ),
+        ],
+      );
 }
 
-class _ColP {
-  final int valor;
-  final String rotulo;
-  const _ColP(this.valor, this.rotulo);
-}

@@ -208,6 +208,19 @@ class _TelaPresencaState extends State<TelaPresenca> {
                       _botaoOrdem(),
                     ],
                   ),
+                  if (widget.usuario.vePainelPresenca)
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: TextButton.icon(
+                        onPressed: () => irParaTela.value = 'dashpres',
+                        icon: const Icon(Icons.monitoring_outlined, size: 18),
+                        label: const Text('Ver detalhes'),
+                        style: TextButton.styleFrom(
+                            foregroundColor: Cores.verdeEsc,
+                            padding: const EdgeInsets.symmetric(horizontal: 6),
+                            visualDensity: VisualDensity.compact),
+                      ),
+                    ),
                   const SizedBox(height: 8),
                   CampoBusca(
                     rotulo: 'Setor',

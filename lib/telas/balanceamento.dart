@@ -299,7 +299,10 @@ class _TelaBalanceamentoState extends State<TelaBalanceamento>
                           children: [
                             Expanded(
                               child: Text(
-                                'Pedido por ${b.lider}${b.engenharia != null ? ' · ${b.engenharia}' : ''}',
+                                // antes saía só o nome solto, parecendo que a pessoa
+                                // também tinha pedido; agora diz o que ela fez
+                                'Pedido por ${b.lider}'
+                                '${b.engenharia == null || b.status == 'ABERTO' ? '' : b.status == 'ANDAMENTO' ? ' · em análise com ${b.engenharia}' : ' · atendido por ${b.engenharia}'}',
                                 style: const TextStyle(color: Cores.tinta2, fontSize: 12.5),
                               ),
                             ),
