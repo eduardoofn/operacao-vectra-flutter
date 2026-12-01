@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../api.dart';
 import '../comum.dart';
+import 'dash.dart';
 import '../notificacoes.dart';
 import '../parada.dart';
 import '../seletor.dart';
@@ -574,11 +575,47 @@ class _TelaChamadosState extends State<TelaChamados> with SingleTickerProviderSt
             ),
           ),
           if (_vePainelParada)
-            PainelParada(
-              parada: _parada,
-              ehLider: widget.usuario.ehLider,
-              aoTocar: _abrirRelatorio,
-            ),
+            Row(children: [
+              Expanded(
+                child: PainelParada(
+                  parada: _parada,
+                  ehLider: widget.usuario.ehLider,
+                  aoTocar: _abrirRelatorio,
+                ),
+              ),
+              // o painel da mecânica fica aqui, ao lado do relatório, em vez
+              // de ocupar um lugar na barra de baixo
+              if (widget.usuario.vePainel)
+                Padding(
+                  padding: const EdgeInsets.only(right: 10, left: 2),
+                  child: OutlinedButton.icon(
+                    onPressed: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                            builder: (_) => Scaffold(
+                                  appBar: AppBar(
+                                    title: const Text('Painel',
+                                        style: TextStyle(
+                                            fontSize: 17.5, fontWeight: FontWeight.w700)),
+                                    bottom: PreferredSize(
+                                      preferredSize: const Size.fromHeight(3),
+                                      child: Container(height: 3, color: Cores.verde),
+                                    ),
+                                  ),
+                                  body: TelaDash(usuario: widget.usuario),
+                                ))),
+                    icon: const Icon(Icons.insights_outlined, size: 17),
+                    label: const Text('Painel'),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: Cores.verdeEsc,
+                      side: const BorderSide(color: Cores.linha),
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      minimumSize: const Size(0, 40),
+                      textStyle: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700),
+                    ),
+                  ),
+                ),
+            ]),
           Container(
             color: Colors.white,
             child: TabBar(

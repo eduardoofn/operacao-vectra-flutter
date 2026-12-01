@@ -3,11 +3,10 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'api.dart';
 import 'comum.dart';
 import 'telas/login.dart';
+import 'telas/cadastros.dart';
 import 'telas/chamados.dart';
 import 'telas/presenca.dart';
 import 'telas/balanceamento.dart';
-import 'telas/cadastros.dart';
-import 'telas/dash.dart';
 import 'notificacoes.dart';
 
 Future<void> main() async {
@@ -132,18 +131,16 @@ class _InicioState extends State<Inicio> {
   List<_Destino> get _destinos {
     final u = widget.usuario;
     final feitas = {
-      'dash': () => _Destino('Painel', Icons.insights_outlined, Icons.insights,
-          TelaDash(usuario: u)),
       'chamados': () => _Destino('Chamados', Icons.build_outlined, Icons.build,
           TelaChamados(usuario: u)),
       'presenca': () => _Destino('Presença', Icons.groups_outlined, Icons.groups,
           TelaPresenca(usuario: u)),
       'bal': () => _Destino('Balanceamento', Icons.balance_outlined, Icons.balance,
           TelaBalanceamento(usuario: u)),
-      'cad': () => _Destino('Cadastros', Icons.list_alt_outlined, Icons.list_alt,
-          TelaCadastros(usuario: u)),
     };
-    // dashpres não entra aqui: o Painel de Presença abre por dentro da Presença
+    // Três telas não entram na barra, igual à página: o Painel de Presença
+    // abre pelo "Ver detalhes" da Presença, o Painel da mecânica fica dentro
+    // dos Chamados e os Cadastros saem pelo nome do usuário.
     final fora = [
       for (final t in u.telas)
         if (feitas.containsKey(t)) feitas[t]!()
@@ -206,25 +203,47 @@ class _InicioState extends State<Inicio> {
                         fontWeight: FontWeight.w700)),
               ),
             ),
-          Center(
+          // o nome abre o menu com Cadastros e Sair, como na página
+          PopupMenuButton<String>(
+            tooltip: widget.usuario.nome,
+            offset: const Offset(0, 42),
+            onSelected: (v) {
+              if (v == 'sair') return _sair();
+              Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                      builder: (_) => TelaCadastros(usuario: widget.usuario)));
+            },
+            itemBuilder: (_) => [
+              if (widget.usuario.cadastros.isNotEmpty)
+                const PopupMenuItem(
+                    value: 'cad',
+                    child: ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        leading: Icon(Icons.list_alt_outlined, size: 20),
+                        title: Text('Cadastros'))),
+              const PopupMenuItem(
+                  value: 'sair',
+                  child: ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: Icon(Icons.logout, size: 20),
+                      title: Text('Sair'))),
+            ],
             child: Padding(
-              padding: const EdgeInsets.only(right: 4),
-              child: CircleAvatar(
-                radius: 14,
-                backgroundColor: const Color(0xFFE6F4E2),
-                child: Text(
-                  widget.usuario.nome.isEmpty ? '?' : widget.usuario.nome[0].toUpperCase(),
-                  style: const TextStyle(
-                      color: Cores.verdeEsc, fontWeight: FontWeight.w700, fontSize: 13.5),
+              padding: const EdgeInsets.only(right: 8, left: 2),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                CircleAvatar(
+                  radius: 14,
+                  backgroundColor: const Color(0xFFE6F4E2),
+                  child: Text(
+                    widget.usuario.nome.isEmpty ? '?' : widget.usuario.nome[0].toUpperCase(),
+                    style: const TextStyle(
+                        color: Cores.verdeEsc, fontWeight: FontWeight.w700, fontSize: 13.5),
+                  ),
                 ),
-              ),
+                const Icon(Icons.arrow_drop_down, size: 20, color: Cores.tinta2),
+              ]),
             ),
-          ),
-          IconButton(
-            tooltip: 'Sair',
-            visualDensity: VisualDensity.compact,
-            onPressed: _sair,
-            icon: const Icon(Icons.logout, size: 19),
           ),
         ],
         bottom: PreferredSize(

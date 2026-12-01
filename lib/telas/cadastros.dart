@@ -263,6 +263,16 @@ class _TelaCadastrosState extends State<TelaCadastros> {
 
     return Scaffold(
       backgroundColor: Cores.papel,
+      // agora a tela é empilhada (abre pelo nome do usuário), então precisa
+      // de barra própria com o voltar
+      appBar: AppBar(
+        title: const Text('Cadastros',
+            style: TextStyle(fontSize: 17.5, fontWeight: FontWeight.w700)),
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(3),
+          child: Container(height: 3, color: Cores.verde),
+        ),
+      ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _editar(null),
         backgroundColor: Cores.verdeEsc,
