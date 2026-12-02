@@ -132,14 +132,17 @@ class _InicioState extends State<Inicio> {
   List<_Destino> get _destinos {
     final u = widget.usuario;
     final feitas = {
-      'chamados': () => _Destino('Chamados', Icons.build_outlined, Icons.build,
+      'chamados': () => _Destino('Chamados', const Icon(Icons.build_outlined),
+          const Icon(Icons.build, color: Cores.verdeEsc),
           TelaChamados(usuario: u)),
-      'presenca': () => _Destino('Presença', Icons.groups_outlined, Icons.groups,
+      'presenca': () => _Destino('Presença', const Icon(Icons.groups_outlined),
+          const Icon(Icons.groups, color: Cores.verdeEsc),
           TelaPresenca(usuario: u)),
-      'bal': () => _Destino('Balanceamento', Icons.balance_outlined, Icons.balance,
+      'bal': () => _Destino('Balanceamento', const Icon(Icons.balance_outlined),
+          const Icon(Icons.balance, color: Cores.verdeEsc),
           TelaBalanceamento(usuario: u)),
-      'producao': () => _Destino('Produção', Icons.checkroom_outlined, Icons.checkroom,
-          TelaProducao(usuario: u)),
+      'producao': () => _Destino('Produção', const IconeProducao(tamanho: 22),
+          const IconeProducao(tamanho: 22, cor: Cores.verdeEsc), TelaProducao(usuario: u)),
     };
     // Três telas não entram na barra, igual à página: o Painel de Presença
     // abre pelo "Ver detalhes" da Presença, o Painel da mecânica fica dentro
@@ -272,8 +275,8 @@ class _InicioState extends State<Inicio> {
               labelBehavior: NavigationDestinationLabelBehavior.onlyShowSelected,
               destinations: destinos
                   .map((d) => NavigationDestination(
-                        icon: Icon(d.icone),
-                        selectedIcon: Icon(d.iconeCheio, color: Cores.verdeEsc),
+                        icon: d.icone,
+                        selectedIcon: d.iconeCheio,
                         label: d.nome,
                       ))
                   .toList(),
@@ -284,8 +287,8 @@ class _InicioState extends State<Inicio> {
 
 class _Destino {
   final String nome;
-  final IconData icone;
-  final IconData iconeCheio;
+  final Widget icone;
+  final Widget iconeCheio;
   final Widget tela;
   _Destino(this.nome, this.icone, this.iconeCheio, this.tela);
 }

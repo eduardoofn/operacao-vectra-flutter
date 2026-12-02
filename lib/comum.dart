@@ -44,6 +44,74 @@ const Map<String, Map<String, dynamic>> kAcesso = {
   },
 };
 
+/// Camiseta do menu Produção, o mesmo desenho da página.
+/// Não existe ícone de camiseta no Material, então vem desenhado aqui —
+/// são os mesmos traços do SVG da web, em um quadro de 24x24.
+class IconeProducao extends StatelessWidget {
+  final double tamanho;
+  final Color? cor;
+  const IconeProducao({super.key, this.tamanho = 24, this.cor});
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+        width: tamanho,
+        height: tamanho,
+        child: CustomPaint(
+          painter: _CamisetaPainter(
+              cor ?? IconTheme.of(context).color ?? Cores.tinta, tamanho),
+        ),
+      );
+}
+
+class _CamisetaPainter extends CustomPainter {
+  final Color cor;
+  final double tamanho;
+  const _CamisetaPainter(this.cor, this.tamanho);
+
+  @override
+  void paint(Canvas tela, Size medida) {
+    final k = medida.width / 24;          // o desenho é feito em 24x24
+    final tinta = Paint()
+      ..color = cor
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2 * k
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+
+    final r2 = Radius.circular(2 * k);
+    final caminho = Path()
+      // manga esquerda
+      ..moveTo(9 * k, 3 * k)
+      ..lineTo(5.5 * k, 4.8 * k)
+      ..arcToPoint(Offset(4.4 * k, 6.6 * k), radius: r2, clockwise: false)
+      ..lineTo(3 * k, 11 * k)
+      ..lineTo(6 * k, 12 * k)
+      // manga direita
+      ..moveTo(15 * k, 3 * k)
+      ..lineTo(18.5 * k, 4.8 * k)
+      ..arcToPoint(Offset(19.6 * k, 6.6 * k), radius: r2, clockwise: true)
+      ..lineTo(21 * k, 11 * k)
+      ..lineTo(18 * k, 12 * k)
+      // gola
+      ..moveTo(9 * k, 3 * k)
+      ..arcToPoint(Offset(15 * k, 3 * k),
+          radius: Radius.circular(3 * k), clockwise: false)
+      // corpo
+      ..moveTo(6 * k, 12 * k)
+      ..lineTo(6 * k, 19 * k)
+      ..arcToPoint(Offset(8 * k, 21 * k), radius: r2, clockwise: false)
+      ..lineTo(16 * k, 21 * k)
+      ..arcToPoint(Offset(18 * k, 19 * k), radius: r2, clockwise: false)
+      ..lineTo(18 * k, 12 * k);
+
+    tela.drawPath(caminho, tinta);
+  }
+
+  @override
+  bool shouldRepaint(covariant _CamisetaPainter antigo) =>
+      antigo.cor != cor || antigo.tamanho != tamanho;
+}
+
 class Usuario {
   final int id;
   final String nome;
