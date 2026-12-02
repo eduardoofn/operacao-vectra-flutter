@@ -6,6 +6,7 @@ import 'telas/login.dart';
 import 'telas/cadastros.dart';
 import 'telas/chamados.dart';
 import 'telas/presenca.dart';
+import 'telas/producao.dart';
 import 'telas/balanceamento.dart';
 import 'notificacoes.dart';
 
@@ -137,6 +138,8 @@ class _InicioState extends State<Inicio> {
           TelaPresenca(usuario: u)),
       'bal': () => _Destino('Balanceamento', Icons.balance_outlined, Icons.balance,
           TelaBalanceamento(usuario: u)),
+      'producao': () => _Destino('Produção', Icons.checkroom_outlined, Icons.checkroom,
+          TelaProducao(usuario: u)),
     };
     // Três telas não entram na barra, igual à página: o Painel de Presença
     // abre pelo "Ver detalhes" da Presença, o Painel da mecânica fica dentro
