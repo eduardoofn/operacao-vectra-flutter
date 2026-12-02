@@ -208,7 +208,10 @@ class _InicioState extends State<Inicio> {
             tooltip: widget.usuario.nome,
             offset: const Offset(0, 42),
             onSelected: (v) {
-              if (v == 'sair') return _sair();
+              if (v == 'sair') {
+                _sair();
+                return;
+              }
               Navigator.push(
                   context,
                   MaterialPageRoute(
