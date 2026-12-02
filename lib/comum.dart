@@ -44,9 +44,9 @@ const Map<String, Map<String, dynamic>> kAcesso = {
   },
 };
 
-/// Camiseta do menu Produção, o mesmo desenho da página.
-/// Não existe ícone de camiseta no Material, então vem desenhado aqui —
-/// são os mesmos traços do SVG da web, em um quadro de 24x24.
+/// Máquina de costura do menu Produção, o mesmo desenho da página.
+/// Não existe ícone de máquina de costura no Material, então vem desenhado
+/// aqui — são os mesmos traços do SVG da web, em um quadro de 24x24.
 class IconeProducao extends StatelessWidget {
   final double tamanho;
   final Color? cor;
@@ -57,58 +57,59 @@ class IconeProducao extends StatelessWidget {
         width: tamanho,
         height: tamanho,
         child: CustomPaint(
-          painter: _CamisetaPainter(
+          painter: _MaquinaPainter(
               cor ?? IconTheme.of(context).color ?? Cores.tinta, tamanho),
         ),
       );
 }
 
-class _CamisetaPainter extends CustomPainter {
+class _MaquinaPainter extends CustomPainter {
   final Color cor;
   final double tamanho;
-  const _CamisetaPainter(this.cor, this.tamanho);
+  const _MaquinaPainter(this.cor, this.tamanho);
 
   @override
   void paint(Canvas tela, Size medida) {
-    final k = medida.width / 24;          // o desenho é feito em 24x24
+    tela.save();
+    tela.scale(medida.width / 24);        // o desenho é feito em 24x24
     final tinta = Paint()
       ..color = cor
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 2 * k
+      ..strokeWidth = 2
       ..strokeCap = StrokeCap.round
       ..strokeJoin = StrokeJoin.round;
 
-    final r2 = Radius.circular(2 * k);
-    final caminho = Path()
-      // manga esquerda
-      ..moveTo(9 * k, 3 * k)
-      ..lineTo(5.5 * k, 4.8 * k)
-      ..arcToPoint(Offset(4.4 * k, 6.6 * k), radius: r2, clockwise: false)
-      ..lineTo(3 * k, 11 * k)
-      ..lineTo(6 * k, 12 * k)
-      // manga direita
-      ..moveTo(15 * k, 3 * k)
-      ..lineTo(18.5 * k, 4.8 * k)
-      ..arcToPoint(Offset(19.6 * k, 6.6 * k), radius: r2, clockwise: true)
-      ..lineTo(21 * k, 11 * k)
-      ..lineTo(18 * k, 12 * k)
-      // gola
-      ..moveTo(9 * k, 3 * k)
-      ..arcToPoint(Offset(15 * k, 3 * k),
-          radius: Radius.circular(3 * k), clockwise: false)
-      // corpo
-      ..moveTo(6 * k, 12 * k)
-      ..lineTo(6 * k, 19 * k)
-      ..arcToPoint(Offset(8 * k, 21 * k), radius: r2, clockwise: false)
-      ..lineTo(16 * k, 21 * k)
-      ..arcToPoint(Offset(18 * k, 19 * k), radius: r2, clockwise: false)
-      ..lineTo(18 * k, 12 * k);
+    // base da máquina
+    tela.drawRRect(
+        RRect.fromLTRBR(1.5, 17, 22.5, 20.5, const Radius.circular(1.5)),
+        tinta);
 
-    tela.drawPath(caminho, tinta);
+    // braço: sobe pela coluna da direita, vira no alto e desce no cabeçote
+    tela.drawPath(
+        Path()
+          ..moveTo(21, 17)
+          ..lineTo(21, 8)
+          ..arcToPoint(const Offset(18, 5),
+              radius: const Radius.circular(3), clockwise: false)
+          ..lineTo(9, 5)
+          ..arcToPoint(const Offset(6, 8),
+              radius: const Radius.circular(3), clockwise: false)
+          ..lineTo(6, 9),
+        tinta);
+
+    // cabeçote e agulha
+    tela.drawRRect(
+        RRect.fromLTRBR(3.5, 9, 9.5, 13.5, const Radius.circular(1.5)), tinta);
+    tela.drawLine(const Offset(6.5, 14), const Offset(6.5, 17), tinta);
+
+    // volante
+    tela.drawCircle(const Offset(18, 11.5), 1.6, tinta);
+
+    tela.restore();
   }
 
   @override
-  bool shouldRepaint(covariant _CamisetaPainter antigo) =>
+  bool shouldRepaint(covariant _MaquinaPainter antigo) =>
       antigo.cor != cor || antigo.tamanho != tamanho;
 }
 
