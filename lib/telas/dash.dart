@@ -263,54 +263,74 @@ class _TelaDashState extends State<TelaDash> {
         ),
       );
 
+  static const _estiloEixo =
+      TextStyle(fontSize: 9.5, color: Cores.tinta2, fontWeight: FontWeight.w600);
+
   Widget _barras(List<_Fatia> itens) {
     if (itens.isEmpty) {
       return const Text('Sem dados no período.',
           style: TextStyle(color: Cores.tinta2, fontSize: 13));
     }
     final maior = itens.map((e) => e.valor).reduce((a, b) => a > b ? a : b);
+    final soma = itens.fold<int>(0, (a, e) => a + e.valor);
     return Column(
       children: [
         for (final i in itens)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 7),
-            child: Row(
-              children: [
-                SizedBox(
-                  width: 112,
-                  child: Text(i.nome,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 13)),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(4),
-                    child: SizedBox(
-                      height: 13,
-                      child: LayoutBuilder(
-                        builder: (_, c) => Row(children: [
-                          Container(
-                            width: c.maxWidth * (maior == 0 ? 0 : i.valor / maior),
-                            color: Cores.verde,
+          Builder(builder: (_) {
+            final pct = soma == 0 ? 0 : (i.valor / soma * 100).round();
+            return balaoDica(
+              texto: '${i.nome}\n${i.texto} · $pct% do total',
+              filho: Padding(
+                padding: const EdgeInsets.only(bottom: 7),
+                child: Row(
+                  children: [
+                    SizedBox(
+                      width: 108,
+                      child: Text(i.nome,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontSize: 13)),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(4),
+                        child: SizedBox(
+                          height: 13,
+                          child: LayoutBuilder(
+                            builder: (_, c) => Row(children: [
+                              Container(
+                                width: c.maxWidth * (maior == 0 ? 0 : i.valor / maior),
+                                color: Cores.verde,
+                              ),
+                              Expanded(child: Container(color: Cores.linha)),
+                            ]),
                           ),
-                          Expanded(child: Container(color: Cores.linha)),
-                        ]),
+                        ),
                       ),
                     ),
-                  ),
+                    const SizedBox(width: 8),
+                    SizedBox(
+                      width: 68,
+                      child: Text.rich(
+                        TextSpan(children: [
+                          TextSpan(
+                              text: i.texto,
+                              style: const TextStyle(
+                                  fontSize: 12.5, fontWeight: FontWeight.w700)),
+                          TextSpan(
+                              text: '  $pct%',
+                              style: const TextStyle(fontSize: 10.5, color: Cores.tinta2)),
+                        ]),
+                        textAlign: TextAlign.right,
+                        maxLines: 1,
+                      ),
+                    ),
+                  ],
                 ),
-                const SizedBox(width: 8),
-                SizedBox(
-                  width: 54,
-                  child: Text(i.texto,
-                      textAlign: TextAlign.right,
-                      style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
-                ),
-              ],
-            ),
-          ),
+              ),
+            );
+          }),
       ],
     );
   }
@@ -318,13 +338,18 @@ class _TelaDashState extends State<TelaDash> {
   /// No celular cabem poucas colunas: acima de 16 dias, junta por semana.
   List<_Col> _serieDias(List<Map<String, dynamic>> bruto) {
     String dd(String iso) => iso.split('-').length == 3 ? iso.split('-')[2] : iso;
+    String ddmm(String iso) {
+      final p = iso.split('-');
+      return p.length == 3 ? '${p[2]}/${p[1]}' : iso;
+    }
     // sistema novo tem dias vazios no começo: só roubam espaço do gráfico
     final de = bruto.indexWhere((e) => _i(e['chamados']) > 0);
     final dias = de > 0 ? bruto.sublist(de) : bruto;
     if (dias.length <= 16) {
       return [
         for (final d in dias)
-          _Col(_i(d['chamados']), _i(d['paradas']), dd(d['dia'].toString()))
+          _Col(_i(d['chamados']), _i(d['paradas']), dd(d['dia'].toString()),
+              ddmm(d['dia'].toString()))
       ];
     }
     final passo = (dias.length / 12).ceil();
@@ -335,6 +360,9 @@ class _TelaDashState extends State<TelaDash> {
         bloco.fold<int>(0, (a, e) => a + _i(e['chamados'])),
         bloco.fold<int>(0, (a, e) => a + _i(e['paradas'])),
         dd(bloco.first['dia'].toString()),
+        bloco.length == 1
+            ? ddmm(bloco.first['dia'].toString())
+            : '${ddmm(bloco.first['dia'].toString())} a ${ddmm(bloco.last['dia'].toString())}',
       ));
     }
     return fora;
@@ -369,79 +397,131 @@ class _TelaDashState extends State<TelaDash> {
   Widget _grafico(List<_Col> cols, int maior, Color cor, {Color? segunda}) {
     final passo = cols.length <= 8 ? 1 : (cols.length <= 14 ? 2 : 3);
     bool mostra(int i) => i % passo == 0 || i == cols.length - 1;
+    final topo = segunda == null ? 14.0 : 25.0;   // reservado ao número de cima
+    const base = 15.0;                            // reservado ao rótulo de baixo
     return SizedBox(
       height: 146,
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
-          for (var i = 0; i < cols.length; i++)
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 1.5),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.end,
+          // escala à esquerda, na mesma altura das linhas da grade
+          Padding(
+            padding: EdgeInsets.only(top: topo - 7, bottom: base - 7),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text('$maior', style: _estiloEixo),
+                Text('${(maior / 2).round()}', style: _estiloEixo),
+                const Text('0', style: _estiloEixo),
+              ],
+            ),
+          ),
+          const SizedBox(width: 5),
+          Expanded(
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                // grade: dá para ler a altura sem precisar contar
+                Positioned(
+                  top: topo,
+                  bottom: base,
+                  left: 0,
+                  right: 0,
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Container(height: 1, color: Cores.linha),
+                      Container(height: 1, color: Cores.linha),
+                      Container(height: 1, color: const Color(0xFFD4DDD0)),
+                    ],
+                  ),
+                ),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
-                    SizedBox(
-                      height: segunda == null ? 14 : 25,
-                      child: (mostra(i) || cols[i].total == maior) && cols[i].total > 0
-                          ? Column(
-                              mainAxisAlignment: MainAxisAlignment.end,
-                              children: [
-                                FittedBox(
-                                  child: Text('${cols[i].total}',
-                                      style: const TextStyle(
-                                          fontSize: 10,
-                                          fontWeight: FontWeight.w700,
-                                          color: Cores.tinta)),
-                                ),
-                                if (segunda != null)
-                                  FittedBox(
-                                    child: Text('${cols[i].destaque}',
-                                        style: TextStyle(fontSize: 10, color: segunda)),
-                                  ),
-                              ],
-                            )
-                          : null,
-                    ),
-                    Expanded(
-                      // A faixa verde vai até o total e a vermelha cobre
-                      // a base: o verde que sobra à vista é o resto, que
-                      // é justamente a leitura de uma barra empilhada.
-                      child: Stack(
-                        alignment: Alignment.bottomCenter,
-                        children: [
-                          FractionallySizedBox(
-                            heightFactor: (cols[i].total / maior).clamp(0.0, 1.0),
-                            child: Container(
-                              decoration: BoxDecoration(
-                                color: cor,
-                                borderRadius: const BorderRadius.vertical(
-                                    top: Radius.circular(2)),
-                              ),
-                            ),
-                          ),
-                          if (segunda != null)
-                            FractionallySizedBox(
-                              heightFactor: (cols[i].destaque / maior).clamp(0.0, 1.0),
-                              child: Container(color: segunda),
-                            ),
-                        ],
-                      ),
-                    ),
-                    SizedBox(
-                      height: 15,
-                      child: mostra(i)
-                          ? FittedBox(
-                              child: Text(cols[i].rotulo,
-                                  style: const TextStyle(
-                                      fontSize: 10, color: Cores.tinta2)))
-                          : null,
-                    ),
+                    for (var i = 0; i < cols.length; i++)
+                      Expanded(child: _coluna(cols[i], maior, cor, segunda, mostra(i))),
                   ],
                 ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Uma coluna: número em cima, barra empilhada no meio, dia embaixo.
+  /// Tocar nela abre o balão com a data e a contagem por extenso.
+  Widget _coluna(_Col c, int maior, Color cor, Color? segunda, bool rotular) {
+    return balaoDica(
+      texto: segunda == null
+          ? '${c.titulo}\n${c.total}'
+          : '${c.titulo}\n${c.total} chamado${c.total == 1 ? '' : 's'}'
+              ' · ${c.destaque} com máquina parada',
+      filho: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 1.5),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.end,
+          children: [
+            SizedBox(
+              height: segunda == null ? 14 : 25,
+              child: (rotular || c.total == maior) && c.total > 0
+                  ? Column(
+                      mainAxisAlignment: MainAxisAlignment.end,
+                      children: [
+                        FittedBox(
+                          child: Text('${c.total}',
+                              style: const TextStyle(
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w700,
+                                  color: Cores.tinta)),
+                        ),
+                        if (segunda != null)
+                          FittedBox(
+                            child: Text('${c.destaque}',
+                                style: TextStyle(fontSize: 10, color: segunda)),
+                          ),
+                      ],
+                    )
+                  : null,
+            ),
+            Expanded(
+              // A faixa verde vai até o total e a vermelha cobre a base: o
+              // verde que sobra à vista é o resto, que é justamente a
+              // leitura de uma barra empilhada.
+              child: Stack(
+                alignment: Alignment.bottomCenter,
+                children: [
+                  FractionallySizedBox(
+                    heightFactor: (c.total / maior).clamp(0.0, 1.0),
+                    child: Container(
+                      decoration: BoxDecoration(
+                        color: cor,
+                        borderRadius:
+                            const BorderRadius.vertical(top: Radius.circular(2)),
+                      ),
+                    ),
+                  ),
+                  if (segunda != null)
+                    FractionallySizedBox(
+                      heightFactor: (c.destaque / maior).clamp(0.0, 1.0),
+                      child: Container(color: segunda),
+                    ),
+                ],
               ),
             ),
-        ],
+            SizedBox(
+              height: 15,
+              child: rotular
+                  ? FittedBox(
+                      child: Text(c.rotulo,
+                          style: const TextStyle(fontSize: 10, color: Cores.tinta2)))
+                  : null,
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -455,8 +535,9 @@ class _TelaDashState extends State<TelaDash> {
 class _Col {
   final int total;
   final int destaque;
-  final String rotulo;
-  const _Col(this.total, this.destaque, this.rotulo);
+  final String rotulo;     // o que cabe embaixo da coluna: só o dia
+  final String titulo;     // o que vai no balão: dia e mês, ou o intervalo
+  const _Col(this.total, this.destaque, this.rotulo, this.titulo);
 }
 
 class _Fatia {

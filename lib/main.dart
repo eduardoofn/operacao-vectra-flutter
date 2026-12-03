@@ -238,11 +238,18 @@ class _InicioState extends State<Inicio> {
                       leading: Icon(Icons.logout, size: 20),
                       title: Text('Sair'))),
             ],
-            child: Padding(
-              padding: const EdgeInsets.only(right: 8, left: 2),
+            // os três pontinhos ficam dentro de uma moldura: sem eles o
+            // pessoal não percebia que ali abria o Cadastros
+            child: Container(
+              margin: const EdgeInsets.only(right: 8, left: 2),
+              padding: const EdgeInsets.fromLTRB(3, 3, 1, 3),
+              decoration: BoxDecoration(
+                border: Border.all(color: Cores.linha, width: 1.5),
+                borderRadius: BorderRadius.circular(22),
+              ),
               child: Row(mainAxisSize: MainAxisSize.min, children: [
                 CircleAvatar(
-                  radius: 14,
+                  radius: 13,
                   backgroundColor: const Color(0xFFE6F4E2),
                   child: Text(
                     widget.usuario.nome.isEmpty ? '?' : widget.usuario.nome[0].toUpperCase(),
@@ -250,7 +257,7 @@ class _InicioState extends State<Inicio> {
                         color: Cores.verdeEsc, fontWeight: FontWeight.w700, fontSize: 13.5),
                   ),
                 ),
-                const Icon(Icons.arrow_drop_down, size: 20, color: Cores.tinta2),
+                const Icon(Icons.more_vert, size: 20, color: Cores.tinta2),
               ]),
             ),
           ),

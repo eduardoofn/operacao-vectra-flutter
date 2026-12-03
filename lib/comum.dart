@@ -44,6 +44,24 @@ const Map<String, Map<String, dynamic>> kAcesso = {
   },
 };
 
+/// Balão escuro que aparece ao tocar, igual ao da página. Serve para ler o
+/// nome inteiro quando ele não coube na barra e para ver o valor junto da
+/// porcentagem, sem poluir o gráfico.
+Widget balaoDica({required String texto, required Widget filho}) => Tooltip(
+      message: texto,
+      triggerMode: TooltipTriggerMode.tap,
+      preferBelow: false,
+      showDuration: const Duration(seconds: 3),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+      margin: const EdgeInsets.symmetric(horizontal: 12),
+      decoration: BoxDecoration(
+        color: const Color(0xF022302A),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      textStyle: const TextStyle(color: Colors.white, fontSize: 12.5, height: 1.45),
+      child: filho,
+    );
+
 /// Máquina de costura do menu Produção, o mesmo desenho da página.
 /// Não existe ícone de máquina de costura no Material, então vem desenhado
 /// aqui — são os mesmos traços do SVG da web, em um quadro de 24x24.

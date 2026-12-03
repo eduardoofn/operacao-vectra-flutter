@@ -347,42 +347,81 @@ class _TelaDashPresencaState extends State<TelaDashPresenca> {
   Widget _vazio(String texto) =>
       Text(texto, style: const TextStyle(color: Cores.tinta2, fontSize: 13));
 
-  /// Barra horizontal: nome do setor, trilho e o valor à direita.
-  Widget _barra(String nome, double fatia, Color cor, String valor) => Padding(
-        padding: const EdgeInsets.only(bottom: 7),
-        child: Row(
-          children: [
-            SizedBox(
-              width: 112,
-              child: Text(nome,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 13)),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(4),
-                child: SizedBox(
-                  height: 13,
-                  child: LayoutBuilder(
-                    builder: (_, c) => Row(children: [
-                      Container(width: c.maxWidth * fatia.clamp(0.0, 1.0), color: cor),
-                      Expanded(child: Container(color: Cores.linha)),
-                    ]),
-                  ),
+  /// Barra horizontal: nome do setor, trilho e o valor à direita. Tocar
+  /// abre o balão com os números por extenso.
+  Widget _barra(String nome, double fatia, Color cor, String valor,
+      {String? dica, String? pct}) {
+    final linha = Padding(
+      padding: const EdgeInsets.only(bottom: 7),
+      child: Row(
+        children: [
+          SizedBox(
+            width: 108,
+            child: Text(nome,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontSize: 13)),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(4),
+              child: SizedBox(
+                height: 13,
+                child: LayoutBuilder(
+                  builder: (_, c) => Row(children: [
+                    Container(width: c.maxWidth * fatia.clamp(0.0, 1.0), color: cor),
+                    Expanded(child: Container(color: Cores.linha)),
+                  ]),
                 ),
               ),
             ),
-            const SizedBox(width: 8),
-            SizedBox(
-              width: 46,
-              child: Text(valor,
-                  textAlign: TextAlign.right,
-                  style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
+          ),
+          const SizedBox(width: 8),
+          SizedBox(
+            width: pct == null ? 46 : 64,
+            child: Text.rich(
+              TextSpan(children: [
+                TextSpan(
+                    text: valor,
+                    style:
+                        const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
+                if (pct != null)
+                  TextSpan(
+                      text: '  $pct',
+                      style: const TextStyle(fontSize: 10.5, color: Cores.tinta2)),
+              ]),
+              textAlign: TextAlign.right,
+              maxLines: 1,
             ),
-          ],
-        ),
+          ),
+        ],
+      ),
+    );
+    return dica == null ? linha : balaoDica(texto: dica, filho: linha);
+  }
+
+  /// Legenda das faixas de cobertura: sem ela a cor não diz nada.
+  Widget _legendaCobertura() => Padding(
+        padding: const EdgeInsets.only(top: 2),
+        child: Wrap(spacing: 14, runSpacing: 4, children: [
+          _chip(Cores.verde, '95% ou mais'),
+          _chip(Cores.ambar, '80% a 94%'),
+          _chip(Cores.vermelho, 'abaixo de 80%'),
+        ]),
+      );
+
+  Widget _chip(Color cor, String texto) => Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+              width: 9,
+              height: 9,
+              decoration:
+                  BoxDecoration(color: cor, borderRadius: BorderRadius.circular(2))),
+          const SizedBox(width: 5),
+          Text(texto, style: const TextStyle(fontSize: 11.5, color: Cores.tinta2)),
+        ],
       );
 
   Widget _barrasCobertura(List<Map<String, dynamic>> setores) {
@@ -395,7 +434,13 @@ class _TelaDashPresencaState extends State<TelaDashPresenca> {
             (_talvez(s['cobertura']) ?? 0) / 100,
             _corCobertura(_talvez(s['cobertura'])),
             s['cobertura'] == null ? '—' : '${_i(s['cobertura'])}%',
+            dica: '${s['nome']}\n${_i(s['presentes'])} presentes de '
+                '${_i(s['capacidade'])} · ${_i(s['faltas'])} falta'
+                '${_i(s['faltas']) == 1 ? '' : 's'} · ${_i(s['dias'])} dia'
+                '${_i(s['dias']) == 1 ? '' : 's'} lançado'
+                '${_i(s['dias']) == 1 ? '' : 's'}',
           ),
+        _legendaCobertura(),
       ],
     );
   }
@@ -403,11 +448,20 @@ class _TelaDashPresencaState extends State<TelaDashPresenca> {
   Widget _barrasFalta(List<Map<String, dynamic>> setores) {
     if (setores.isEmpty) return _vazio('Nenhuma falta no período.');
     final maior = setores.map((e) => _i(e['faltas'])).reduce((a, b) => a > b ? a : b);
+    final soma = setores.fold<int>(0, (a, e) => a + _i(e['faltas']));
     return Column(
       children: [
         for (final s in setores)
-          _barra((s['nome'] ?? '').toString(), maior == 0 ? 0 : _i(s['faltas']) / maior,
-              Cores.vermelho, '${_i(s['faltas'])}'),
+          _barra(
+            (s['nome'] ?? '').toString(),
+            maior == 0 ? 0 : _i(s['faltas']) / maior,
+            Cores.vermelho,
+            '${_i(s['faltas'])}',
+            pct: soma == 0 ? null : '${(_i(s['faltas']) / soma * 100).round()}%',
+            dica: '${s['nome']}\n${_i(s['faltas'])} falta'
+                '${_i(s['faltas']) == 1 ? '' : 's'} de $soma no período · '
+                '${_i(s['atestados'])} atestado${_i(s['atestados']) == 1 ? '' : 's'}',
+          ),
       ],
     );
   }
