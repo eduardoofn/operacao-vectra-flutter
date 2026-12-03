@@ -125,6 +125,7 @@ class _TelaProducaoState extends State<TelaProducao> {
         padding: const EdgeInsets.fromLTRB(12, 10, 12, 90),
         children: [
           _barraDaCarga(d),
+          _avisoDoSetor(d),
           const SizedBox(height: 10),
           _filtros(d),
           const SizedBox(height: 10),
@@ -145,6 +146,38 @@ class _TelaProducaoState extends State<TelaProducao> {
           else
             ...[for (final i in itens) _cartao(i)],
         ],
+      ),
+    );
+  }
+
+  /// O líder só enxerga a oficina do setor dele, e precisa saber disso —
+  /// senão uma lista curta parece carga falhando.
+  Widget _avisoDoSetor(Map<String, dynamic> d) {
+    final setor = (d['meu_setor'] ?? '').toString();
+    if (setor.isEmpty) return const SizedBox.shrink();
+    final oficinas = [
+      for (final o in (d['minhas_oficinas'] as List? ?? [])) o.toString()
+    ];
+    final semOficina = oficinas.isEmpty;
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+        decoration: BoxDecoration(
+          color: semOficina ? const Color(0xFFFDF1E7) : const Color(0xFFF1F5F0),
+          borderRadius: BorderRadius.circular(8),
+        ),
+        child: Text(
+          semOficina
+              ? 'Nenhuma oficina carregada corresponde ao seu setor $setor. Se a '
+                  'carga ainda não rodou, toque em Atualizar; se a oficina tem outro '
+                  'nome, avise a TI para amarrar os dois.'
+              : 'Mostrando a produção do seu setor $setor — '
+                  'oficina ${oficinas.join(', ')}.',
+          style: TextStyle(
+              fontSize: 12.5,
+              color: semOficina ? const Color(0xFF8A4B16) : Cores.tinta2),
+        ),
       ),
     );
   }

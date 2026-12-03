@@ -162,9 +162,6 @@ class _TelaDashState extends State<TelaDash> {
           _caixa('Atendimentos por mecânico', _barras(_lista('por_mecanico'))),
           const SizedBox(height: 12),
           _caixa('Quanto tempo esperaram pelo mecânico', _faixasEspera()),
-          const SizedBox(height: 12),
-          _caixa('Defeitos que mais param a produção',
-              _barras(_lista('defeito_tempo', porMinutos: true))),
         ],
       ),
     );
