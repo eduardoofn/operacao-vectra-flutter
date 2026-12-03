@@ -559,14 +559,24 @@ class _TelaChamadosState extends State<TelaChamados> with SingleTickerProviderSt
                     _carregar();
                   },
                   itemBuilder: (_) => [
-                    const PopupMenuItem(value: 0, child: Text('Concluídos hoje')),
-                    const PopupMenuItem(value: 7, child: Text('Últimos 7 dias')),
-                    const PopupMenuItem(value: 30, child: Text('Últimos 30 dias')),
-                    const PopupMenuItem(value: 90, child: Text('Últimos 90 dias')),
+                    // o rótulo precisa dizer que isso só mexe nos concluídos:
+                    // a fila vem inteira sempre, e quem mudava o período aqui
+                    // achava que o filtro não estava funcionando
+                    const PopupMenuItem(
+                      enabled: false,
+                      height: 30,
+                      child: Text('A fila e os atendimentos vêm sempre',
+                          style: TextStyle(fontSize: 11.5, color: Cores.tinta2)),
+                    ),
+                    const PopupMenuDivider(),
+                    const PopupMenuItem(value: 0, child: Text('Concluídos: só hoje')),
+                    const PopupMenuItem(value: 7, child: Text('Concluídos: 7 dias')),
+                    const PopupMenuItem(value: 30, child: Text('Concluídos: 30 dias')),
+                    const PopupMenuItem(value: 90, child: Text('Concluídos: 90 dias')),
                     PopupMenuItem(
                       value: -1,
                       child: Text(_intervalo == null
-                          ? 'Escolher datas…'
+                          ? 'Período exato (tudo)…'
                           : '${_br(_intervalo!.start)} a ${_br(_intervalo!.end)}'),
                     ),
                   ],
