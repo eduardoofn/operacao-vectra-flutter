@@ -273,7 +273,17 @@ class Chamado {
         inicio = j['dt_inicio'] == null ? null : DateTime.parse(j['dt_inicio'].toString()),
         pausaMotivo = j['pausa_motivo']?.toString(),
         pausaObs = j['pausa_obs']?.toString(),
-        fim = j['dt_fim'] == null ? null : DateTime.parse(j['dt_fim'].toString());
+        fim = j['dt_fim'] == null ? null : DateTime.parse(j['dt_fim'].toString()) {
+    // Texto da busca montado uma vez, na chegada. Montar isso dentro do
+    // filtro custava uma string nova por chamado a cada tecla digitada, e
+    // com alguns milhares de concluídos a digitação engasgava.
+    busca = [
+      id, maquinaCodigo, maquinaDescricao, problema, defeito ?? '',
+      solucao ?? '', funcionario ?? '', lider, mecanico ?? '', setor ?? '',
+    ].join(' ').toLowerCase();
+  }
+
+  late final String busca;
 
   Prioridade get prio => Prioridade.de(prioridade);
   bool get aberto => status == 'ABERTO';

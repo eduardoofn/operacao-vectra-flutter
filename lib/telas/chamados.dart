@@ -147,20 +147,7 @@ class _TelaChamadosState extends State<TelaChamados> with SingleTickerProviderSt
           ? (c.emAndamento || c.pausado)
           : c.status == situacao;
       if (!bate) return false;
-      if (q.isEmpty) return true;
-      final texto = [
-        c.id,
-        c.maquinaCodigo,
-        c.maquinaDescricao,
-        c.problema,
-        c.defeito ?? '',
-        c.solucao ?? '',
-        c.funcionario ?? '',
-        c.lider,
-        c.mecanico ?? '',
-        c.setor ?? '',
-      ].join(' ').toLowerCase();
-      return texto.contains(q);
+      return q.isEmpty || c.busca.contains(q);
     }).toList();
 
     if (situacao == 'ABERTO') {
@@ -511,9 +498,15 @@ class _TelaChamadosState extends State<TelaChamados> with SingleTickerProviderSt
     }
   }
 
+  /// Separado uma vez por desenho de tela. Antes o contador e cada aba
+  /// chamavam o filtro por conta própria: seis passadas na lista inteira a
+  /// cada tecla digitada.
+  Map<String, List<Chamado>> _porSituacao = const {};
+
   @override
   Widget build(BuildContext context) {
-    final contagem = {for (final s in _situacoes) s: _filtrados(s).length};
+    _porSituacao = {for (final s in _situacoes) s: _filtrados(s)};
+    final contagem = {for (final s in _situacoes) s: _porSituacao[s]!.length};
     return Scaffold(
       backgroundColor: Cores.papel,
       floatingActionButton: _podeAbrir
@@ -571,8 +564,8 @@ class _TelaChamadosState extends State<TelaChamados> with SingleTickerProviderSt
                     const PopupMenuDivider(),
                     const PopupMenuItem(value: 0, child: Text('Concluídos: só hoje')),
                     const PopupMenuItem(value: 7, child: Text('Concluídos: 7 dias')),
+                    const PopupMenuItem(value: 15, child: Text('Concluídos: 15 dias')),
                     const PopupMenuItem(value: 30, child: Text('Concluídos: 30 dias')),
-                    const PopupMenuItem(value: 90, child: Text('Concluídos: 90 dias')),
                     PopupMenuItem(
                       value: -1,
                       child: Text(_intervalo == null
@@ -680,18 +673,36 @@ class _TelaChamadosState extends State<TelaChamados> with SingleTickerProviderSt
   static String _br(DateTime d) =>
       '${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')}';
 
+  /// Teto do intervalo escolhido à mão. No celular, baixar e guardar meio ano
+  /// de concluídos trava o aparelho: o telefone tem bem menos memória que o
+  /// computador, e quem precisa de histórico longo tem a versão web.
+  static const _tetoDias = 31;
+
   Future<void> _escolherIntervalo() async {
     final hoje = DateTime.now();
-    final escolhido = await showDateRangePicker(
+    var escolhido = await showDateRangePicker(
       context: context,
-      firstDate: DateTime(hoje.year - 2),
+      firstDate: hoje.subtract(const Duration(days: 180)),
       lastDate: hoje,
       initialDateRange: _intervalo ??
           DateTimeRange(start: hoje.subtract(const Duration(days: 6)), end: hoje),
-      helpText: 'Período dos chamados',
+      helpText: 'Período dos chamados (até $_tetoDias dias)',
       saveText: 'Aplicar',
     );
     if (escolhido == null) return;
+    if (escolhido.duration.inDays > _tetoDias) {
+      escolhido = DateTimeRange(
+        start: escolhido.end.subtract(const Duration(days: _tetoDias)),
+        end: escolhido.end,
+      );
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('No celular o período vai até $_tetoDias dias. '
+              'Peguei os $_tetoDias últimos dias do que você escolheu.'),
+          duration: Duration(seconds: 4),
+        ));
+      }
+    }
     setState(() => _intervalo = escolhido);
     _carregar();
   }
@@ -747,7 +758,7 @@ class _TelaChamadosState extends State<TelaChamados> with SingleTickerProviderSt
     if (_erro != null && _chamados.isEmpty) {
       return _SemConexao(mensagem: _erro!, aoTentar: _carregar);
     }
-    final lista = _filtrados(situacao);
+    final lista = _porSituacao[situacao] ?? _filtrados(situacao);
     return RefreshIndicator(
       onRefresh: _carregar,
       child: lista.isEmpty
