@@ -27,21 +27,26 @@ class _TelaProducaoState extends State<TelaProducao> {
 
   // os filtros da rota, iguais aos da página
   String _ordem = '', _oficina = '', _status = '';
+  // fase de início: só no apontamento. produto: só no histórico
+  String _fase = '', _produto = '';
   DateTime? _de, _ate;
 
   final _abertos = <String>{};
   late final TextEditingController _campoOrdem;
+  late final TextEditingController _campoProduto;
 
   @override
   void initState() {
     super.initState();
     _campoOrdem = TextEditingController();
+    _campoProduto = TextEditingController();
     _carregar();
   }
 
   @override
   void dispose() {
     _campoOrdem.dispose();
+    _campoProduto.dispose();
     super.dispose();
   }
 
@@ -55,6 +60,12 @@ class _TelaProducaoState extends State<TelaProducao> {
       p.add('${_ehHistorico ? 'oficina' : 'celula'}=${Uri.encodeComponent(_oficina)}');
     }
     if (_status.isNotEmpty) p.add('status=${Uri.encodeComponent(_status)}');
+    if (!_ehHistorico && _fase.isNotEmpty) {
+      p.add('fase=${Uri.encodeComponent(_fase)}');
+    }
+    if (_ehHistorico && _produto.isNotEmpty) {
+      p.add('produto=${Uri.encodeComponent(_produto)}');
+    }
     if (_de != null) p.add('de=${_iso(_de!)}');
     if (_ate != null) p.add('ate=${_iso(_ate!)}');
     return '?${p.join('&')}';
@@ -62,7 +73,7 @@ class _TelaProducaoState extends State<TelaProducao> {
 
   bool get _temFiltro =>
       _ordem.isNotEmpty || _oficina.isNotEmpty || _status.isNotEmpty ||
-      _de != null || _ate != null;
+      _fase.isNotEmpty || _produto.isNotEmpty || _de != null || _ate != null;
 
   Future<void> _carregar() async {
     setState(() {
@@ -182,8 +193,10 @@ class _TelaProducaoState extends State<TelaProducao> {
                     setState(() {
                       _fonte = par[0];
                       _ordem = _oficina = _status = '';
+                      _fase = _produto = '';
                       _de = _ate = null;
                       _campoOrdem.clear();
+                      _campoProduto.clear();
                       _abertos.clear();
                       _d = null;
                     });
@@ -307,7 +320,9 @@ class _TelaProducaoState extends State<TelaProducao> {
 
   Widget _filtros(Map<String, dynamic> d) {
     final quantos = [
-      _ordem.isNotEmpty, _oficina.isNotEmpty, _status.isNotEmpty, _de != null || _ate != null
+      _ordem.isNotEmpty, _oficina.isNotEmpty, _status.isNotEmpty,
+      _ehHistorico ? _produto.isNotEmpty : _fase.isNotEmpty,
+      _de != null || _ate != null
     ].where((x) => x).length;
     return Row(
       children: [
@@ -356,12 +371,24 @@ class _TelaProducaoState extends State<TelaProducao> {
     // o servidor manda {codigo, nome}: oficina no histórico, célula no
     // apontamento — a tela não precisa saber qual é
     final lugares = ((d['lugares'] ?? []) as List).cast<Map<String, dynamic>>();
-    final status = {
-      for (final i in _itens)
-        if ((i['status_producao'] ?? '').toString().isNotEmpty)
-          i['status_producao'].toString()
-    }.toList()
-      ..sort();
+    // as opções vêm do servidor, levantadas sem o próprio filtro aplicado:
+    // depois de escolher uma fase ainda dá para trocar por outra
+    final opcoes = (d['opcoes'] ?? const {}) as Map<String, dynamic>;
+    List<String> lista(String chave, String coluna) {
+      final vindas = opcoes[chave];
+      if (vindas is List && vindas.isNotEmpty) {
+        return vindas.map((x) => x.toString()).toList();
+      }
+      return {
+        for (final i in _itens)
+          if ((i[coluna] ?? '').toString().isNotEmpty) i[coluna].toString()
+      }.toList()
+        ..sort();
+    }
+
+    final status = lista('status', 'status_producao');
+    final fases = lista('fase', 'fase_inicial');
+    _campoProduto.text = _produto;
 
     await showModalBottomSheet<void>(
       context: context,
@@ -407,9 +434,34 @@ class _TelaProducaoState extends State<TelaProducao> {
                 ],
                 onChanged: (v) => refaz(() => _status = v ?? ''),
               ),
+              const SizedBox(height: 10),
+              if (!_ehHistorico)
+                DropdownButtonFormField<String>(
+                  value: fases.contains(_fase) ? _fase : '',
+                  isExpanded: true,
+                  decoration:
+                      const InputDecoration(labelText: 'Fase de início', isDense: true),
+                  items: [
+                    const DropdownMenuItem(value: '', child: Text('Todas')),
+                    for (final x in fases)
+                      DropdownMenuItem(
+                          value: x,
+                          child: Text(x, overflow: TextOverflow.ellipsis)),
+                  ],
+                  onChanged: (v) => refaz(() => _fase = v ?? ''),
+                )
+              else
+                // são milhares de produtos: caixa de texto, não lista
+                TextField(
+                  controller: _campoProduto,
+                  textInputAction: TextInputAction.done,
+                  decoration: const InputDecoration(
+                      labelText: 'Produto (código ou nome)', isDense: true),
+                  onChanged: (v) => _produto = v.trim(),
+                ),
               const SizedBox(height: 12),
-              const Text('Fim da fase',
-                  style: TextStyle(fontSize: 12.5, color: Cores.tinta2)),
+              Text(_ehHistorico ? 'Fim da fase' : 'Início da fase',
+                  style: const TextStyle(fontSize: 12.5, color: Cores.tinta2)),
               const SizedBox(height: 6),
               OutlinedButton.icon(
                 onPressed: () async {
@@ -421,7 +473,7 @@ class _TelaProducaoState extends State<TelaProducao> {
                     initialDateRange: (_de != null && _ate != null)
                         ? DateTimeRange(start: _de!, end: _ate!)
                         : null,
-                    helpText: 'Fim da fase',
+                    helpText: _ehHistorico ? 'Fim da fase' : 'Início da fase',
                     saveText: 'Usar',
                   );
                   if (faixa != null) {
@@ -447,9 +499,11 @@ class _TelaProducaoState extends State<TelaProducao> {
                     onPressed: () {
                       refaz(() {
                         _oficina = _status = '';
+                        _fase = _produto = '';
                         _de = _ate = null;
                       });
                       _campoOrdem.clear();
+                      _campoProduto.clear();
                       _ordem = '';
                       Navigator.pop(ctx);
                       _carregar();
