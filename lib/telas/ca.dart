@@ -202,9 +202,9 @@ class _TelaCAState extends State<TelaCA> {
             child: Row(children: [
               for (final par in const [
                 ['', 'Todos'],
-                ['vencido', 'Vencidos'],
-                ['vencendo', 'Vencem em 60 dias'],
                 ['valido', 'Válidos'],
+                ['vencendo', 'Vencem em 60 dias'],
+                ['vencido', 'Vencidos'],
               ])
                 Padding(
                   padding: const EdgeInsets.only(right: 7),
